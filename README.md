@@ -1,12 +1,10 @@
 # Clinical Trial Imaging Operations Dashboard
 
-![CI](https://github.com/USERNAME/REPO/actions/workflows/ci.yml/badge.svg)
+![CI](sh-shahrokhi/clinical-trial-imaging-dashboard/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.11-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
 Full-stack app for managing trial imaging submissions from sites: DICOM intake (drag-and-drop or CLI), automated QC, audit trail, operational reporting, and a REST API.
-
-> Replace `USERNAME/REPO` in the CI badge above with your GitHub path after pushing.
 
 ## Screenshots
 
