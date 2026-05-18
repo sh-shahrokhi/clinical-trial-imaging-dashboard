@@ -11,7 +11,12 @@ from api_client import (
     upload_files,
 )
 
-st.set_page_config(page_title="Imaging Operations Dashboard", layout="wide")
+st.set_page_config(
+    page_title="Imaging Operations Dashboard",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
 st.title("Clinical Trial Imaging Operations Dashboard")
 
 try:
@@ -20,13 +25,13 @@ except Exception as e:
     st.error(f"Cannot reach API. Start FastAPI first. ({e})")
     st.stop()
 
-study_codes = ["All"] + [s["code"] for s in studies]
-selected_study = st.sidebar.selectbox("Study", study_codes)
-study_filter = None if selected_study == "All" else selected_study
-
 tab_dashboard, tab_upload = st.tabs(["Dashboard", "Upload DICOMs"])
 
 with tab_dashboard:
+    study_codes = ["All"] + [s["code"] for s in studies]
+    selected_study = st.selectbox("Filter by study", study_codes, key="dash_study")
+    study_filter = None if selected_study == "All" else selected_study
+
     col1, col2 = st.columns(2)
 
     with col1:
@@ -107,16 +112,11 @@ with tab_upload:
     )
 
     study_options = [s["code"] for s in studies] or ["STUDY01"]
-    default_study = (
-        study_filter if study_filter in study_options else study_options[0]
-    )
 
     with st.form("upload_form", clear_on_submit=False):
         c1, c2 = st.columns(2)
         with c1:
-            study_code = st.selectbox(
-                "Study", study_options, index=study_options.index(default_study)
-            )
+            study_code = st.selectbox("Study", study_options)
             site_code = st.text_input("Site code", value="SITE001")
         with c2:
             subject_code = st.text_input("Subject code", value="SUB001")

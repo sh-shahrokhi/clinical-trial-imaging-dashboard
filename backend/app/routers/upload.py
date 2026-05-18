@@ -4,6 +4,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
+from app.audit import log_event
 from app.config import PROJECT_ROOT
 from app.db import get_db
 from app.ingest import ingest_folder
@@ -47,6 +48,21 @@ def upload_files(
 ):
     if not files:
         raise HTTPException(status_code=400, detail="No files uploaded")
+
+    filenames = [Path(f.filename or "file").name for f in files]
+    log_event(
+        db,
+        "upload.received",
+        f"{len(files)} file(s) received for {subject_code}/{visit_name}",
+        actor=x_actor,
+        payload={
+            "study": study_code,
+            "site": site_code,
+            "subject": subject_code,
+            "visit": visit_name,
+            "filenames": filenames,
+        },
+    )
 
     stamp = datetime.utcnow().strftime("%Y%m%dT%H%M%S")
     target = UPLOAD_DIR / study_code / site_code / subject_code / f"{visit_name}_{stamp}"

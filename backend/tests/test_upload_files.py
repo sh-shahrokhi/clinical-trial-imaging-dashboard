@@ -31,6 +31,7 @@ def test_upload_files_endpoint_ingests_and_creates_audit(client):
     assert body["series_ingested"] >= 1
 
     events = client.get("/audit-events").json()
+    assert any(e["event_type"] == "upload.received" for e in events)
     assert any(e["event_type"] == "ingest.completed" for e in events)
     assert any(e["actor"] == "test_user" for e in events)
 
@@ -49,3 +50,6 @@ def test_upload_files_endpoint_rejects_unknown_subject(client):
     )
     assert resp.status_code == 400
     assert "Subject" in resp.json()["detail"]
+
+    events = client.get("/audit-events").json()
+    assert any(e["event_type"] == "upload.received" for e in events)

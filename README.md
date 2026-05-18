@@ -158,10 +158,10 @@ Every state-changing action writes to the `audit_events` table:
 
 | Event | Source | Payload |
 |-------|--------|---------|
-| `ingest.started` | ingest CLI / `POST /upload` | study, site, subject |
-| `ingest.completed` | ingest CLI / `POST /upload` | series_ingested, instances_processed, qc_flags_created, deid_failures |
+| `upload.received` | `POST /upload-files` (UI / multipart) | study, site, subject, visit, filenames |
+| `ingest.started` | ingest CLI / `POST /upload` / `POST /upload-files` | study, site, subject |
+| `ingest.completed` | ingest CLI / `POST /upload` / `POST /upload-files` | series_ingested, instances_processed, qc_flags_created, deid_failures |
 | `qc.run` | `run_all_rules` | total flags, flags grouped by rule code |
-| `test.event` | (test fixture) | example payload |
 
 The trail satisfies the JD’s “audit trails and traceability” requirement
 and is queryable via `GET /audit-events`.
