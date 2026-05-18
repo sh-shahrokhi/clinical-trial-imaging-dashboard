@@ -1,8 +1,8 @@
 # Clinical Trial Imaging Operations Dashboard
 
-![CI](sh-shahrokhi/clinical-trial-imaging-dashboard/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/sh-shahrokhi/clinical-trial-imaging-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/sh-shahrokhi/clinical-trial-imaging-dashboard/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11-blue.svg)
-![License](https://img.shields.io/badge/license-MIT-green.svg)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 Full-stack app for managing trial imaging submissions from sites: DICOM intake (drag-and-drop or CLI), automated QC, audit trail, operational reporting, and a REST API.
 
@@ -11,20 +11,6 @@ Full-stack app for managing trial imaging submissions from sites: DICOM intake (
 | Operations dashboard | DICOM upload UI |
 |----------------------|-----------------|
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Upload](docs/screenshots/upload.png) |
-
-> Screenshots live in `docs/screenshots/` — see that folder's README for how to capture them.
-
-## Why this project (JD mapping)
-
-| JD requirement | How this project satisfies it |
-|----------------|-------------------------------|
-| DICOM intake & metadata extraction | `pydicom`-based extractor + de-id checker, CLI + multipart upload |
-| Relational database / SQL | SQLAlchemy 2.0 models across 8 tables, site / study / subject / visit reconciliation |
-| Automated QC, validation, exception reporting | 7-rule QC engine (`R001`–`R007`) with severity + message |
-| Audit trail & traceability | Immutable `audit_events` table, written on every ingest / QC run / upload |
-| Dashboards & operational reporting | Streamlit UI: enrollment, submissions, QC pass rate, missing scans, deviations, CSV export |
-| REST API / internal tooling | FastAPI with OpenAPI docs at `/docs` |
-| Docker, CI/CD, version control, testing | `docker compose up`, GitHub Actions running pytest + ruff, 12 tests |
 
 ## Architecture
 
@@ -73,8 +59,8 @@ In another terminal:
 
 ```bash
 cd dashboard
-set API_BASE_URL=http://localhost:8000   # Windows
-# export API_BASE_URL=http://localhost:8000  # macOS/Linux
+# set API_BASE_URL=http://localhost:8000   # Windows
+export API_BASE_URL=http://localhost:8000  # macOS/Linux
 uv run --project .. streamlit run streamlit_app.py
 ```
 
