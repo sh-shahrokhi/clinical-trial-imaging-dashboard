@@ -1,3 +1,12 @@
+"""De-identification check for incoming DICOM files.
+
+Detection only — this module **does not strip PHI**. Any series whose
+``DeidReport.status == "fail"`` is recorded with ``deid_status="fail"`` on
+``DicomSeries`` and then flagged by QC rule R007. A real de-identification
+pipeline (tag scrubbing, pixel-data burned-in-text detection) would be the
+next step before going to production.
+"""
+
 from dataclasses import dataclass
 
 from pydicom.dataset import Dataset
@@ -18,6 +27,7 @@ class DeidReport:
 
 
 def check_deidentification(ds: Dataset) -> DeidReport:
+    """Return ``status="pass"`` if no PHI_TAGS are present with a non-empty value."""
     findings: list[str] = []
     for name, group, element in PHI_TAGS:
         if hasattr(ds, name):

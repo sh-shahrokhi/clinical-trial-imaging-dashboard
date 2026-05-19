@@ -15,7 +15,16 @@ router = APIRouter(tags=["upload"])
 UPLOAD_DIR = PROJECT_ROOT / "uploads"
 
 
-@router.post("/upload", response_model=UploadResponse)
+@router.post(
+    "/upload",
+    response_model=UploadResponse,
+    summary="Ingest from a server-side folder",
+    description=(
+        "Server-path ingest. Use when the DICOM files are already accessible to "
+        "the API process (CI, batch jobs, mounted volume). For browser uploads "
+        "use POST /upload-files instead. Set X-Actor for audit attribution."
+    ),
+)
 def upload(
     req: UploadRequest,
     db: Session = Depends(get_db),
@@ -36,7 +45,18 @@ def upload(
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
-@router.post("/upload-files", response_model=UploadResponse)
+@router.post(
+    "/upload-files",
+    response_model=UploadResponse,
+    summary="Multipart upload of DICOM files",
+    description=(
+        "Browser/multipart ingest. Files are saved under "
+        "uploads/<study>/<site>/<subject>/<visit>_<UTC-stamp>/ and then "
+        "passed through the same ingest pipeline as POST /upload. "
+        "Always writes an upload.received audit event, even when validation "
+        "fails afterwards, so failed attempts are traceable."
+    ),
+)
 def upload_files(
     files: list[UploadFile] = File(...),
     study_code: str = Form(...),

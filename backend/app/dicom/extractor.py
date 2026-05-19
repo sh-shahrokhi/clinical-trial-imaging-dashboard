@@ -1,3 +1,10 @@
+"""Pull the trial-relevant DICOM tags out of a dataset.
+
+Tolerates missing tags (returns ``"UNKNOWN"`` / ``None``) and malformed
+StudyDate values rather than raising; the QC rules will flag the gaps later
+(R001 for missing StudyDate, R002 for unexpected modality, etc.).
+"""
+
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -8,6 +15,8 @@ from pydicom.dataset import Dataset
 
 @dataclass
 class SeriesMetadata:
+    """Subset of DICOM tags needed for trial-level reconciliation and QC."""
+
     patient_id: str
     study_uid: str
     series_uid: str

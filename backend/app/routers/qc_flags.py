@@ -8,7 +8,15 @@ from app.schemas import QCFlagOut
 router = APIRouter(tags=["qc"])
 
 
-@router.get("/qc-flags", response_model=list[QCFlagOut])
+@router.get(
+    "/qc-flags",
+    response_model=list[QCFlagOut],
+    summary="List QC flags",
+    description=(
+        "Flags are re-derived on every ingest (the table is fully rewritten by "
+        "run_all_rules). Filter by severity, rule_code, or resolved status."
+    ),
+)
 def list_qc_flags(
     severity: str | None = Query(None),
     rule_code: str | None = Query(None),

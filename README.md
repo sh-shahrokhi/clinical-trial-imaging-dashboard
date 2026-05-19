@@ -150,6 +150,26 @@ Every state-changing action writes to the `audit_events` table:
 The trail satisfies the JD’s “audit trails and traceability” requirement
 and is queryable via `GET /audit-events`.
 
+## Extending the codebase
+
+### Adding a QC rule
+
+1. Add `rule_rXXX_<name>(session) -> list[QCFlag]` in [backend/app/qc/rules.py](backend/app/qc/rules.py).
+2. Append the function to `ALL_RULES` (order doesn't matter).
+3. Add a row to the QC catalogue table above.
+4. Add a test in `backend/tests/test_qc_rules.py` covering both the positive case
+   (rule flags violating data) and a negative case (clean data → no flag).
+
+Rules are stateless re-derivations — they don't check for pre-existing flags.
+`run_all_rules` wipes the table on each run; QC history lives in `audit_events`.
+
+### Adding an audit event type
+
+Call `log_event(session, "<dotted.name>", "<human message>", actor=..., payload={...})`
+from wherever the state change happens, then document the new event in the
+**Audit trail** table above. The `GET /audit-events` endpoint will pick it up
+automatically.
+
 ## Tests
 
 ```bash

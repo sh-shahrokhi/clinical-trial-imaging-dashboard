@@ -1,3 +1,28 @@
+"""
+Automated QC rule engine.
+
+A rule is a pure function ``(session: Session) -> list[QCFlag]`` that scans the
+current DB state and returns flags for every violation it finds. Rules are
+**stateless re-derivations**, not incremental events: they do not look at
+existing QCFlag rows. ``run_all_rules`` is therefore expected to call
+``clear_qc_flags`` first (default behaviour) so the table reflects the present.
+
+History of QC runs (counts, when, by whom) is kept separately in
+``audit_events`` via ``qc.run`` records, so wiping/regenerating ``qc_flags`` on
+every ingest does not lose information.
+
+To add a new rule (e.g. ``R008``):
+
+1. Write ``def rule_r008_<short_name>(session): -> list[QCFlag]`` here.
+2. Append it to ``ALL_RULES``.
+3. Add the row to the QC catalogue table in ``README.md``.
+4. Add a test in ``backend/tests/test_qc_rules.py``.
+
+Flags may attach at series, visit, or subject level (or multiple). Reporting
+code (see ``site_summary.py``) must traverse all three FKs to count them
+correctly.
+"""
+
 from collections import defaultdict
 
 from sqlalchemy.orm import Session
@@ -20,6 +45,7 @@ def _flag(
 
 
 def rule_r001_missing_study_date(session: Session) -> list[QCFlag]:
+    """R001 (error): DicomSeries with no StudyDate. Series-level flag."""
     flags = []
     for s in session.query(DicomSeries).filter(DicomSeries.study_date.is_(None)).all():
         flags.append(
@@ -34,6 +60,7 @@ def rule_r001_missing_study_date(session: Session) -> list[QCFlag]:
 
 
 def rule_r002_unexpected_modality(session: Session) -> list[QCFlag]:
+    """R002 (error): series modality not in the study's ``allowed_modalities``."""
     flags = []
     studies = {
         st.id: [m.strip() for m in st.allowed_modalities.split(",")]
@@ -64,6 +91,7 @@ def rule_r002_unexpected_modality(session: Session) -> list[QCFlag]:
 
 
 def rule_r003_missing_series_description(session: Session) -> list[QCFlag]:
+    """R003 (warning): DicomSeries with empty or null SeriesDescription."""
     flags = []
     for s in session.query(DicomSeries).all():
         if not s.series_description or not s.series_description.strip():
@@ -79,6 +107,7 @@ def rule_r003_missing_series_description(session: Session) -> list[QCFlag]:
 
 
 def rule_r004_duplicate_subject_id(session: Session) -> list[QCFlag]:
+    """R004 (error): same ``subject_code`` enrolled at more than one site within a study."""
     flags = []
     subjects = session.query(Subject).all()
     by_code: dict[tuple[int, str], list[Subject]] = defaultdict(list)
@@ -100,6 +129,7 @@ def rule_r004_duplicate_subject_id(session: Session) -> list[QCFlag]:
 
 
 def rule_r005_visit_outside_window(session: Session) -> list[QCFlag]:
+    """R005 (error): actual visit date is more than ``study.visit_window_days`` off expected."""
     flags = []
     for v in session.query(Visit).filter(Visit.actual_date.isnot(None)).all():
         subject = session.get(Subject, v.subject_id)
@@ -123,6 +153,7 @@ def rule_r005_visit_outside_window(session: Session) -> list[QCFlag]:
 
 
 def rule_r006_baseline_not_submitted(session: Session) -> list[QCFlag]:
+    """R006 (error): a required baseline visit has no linked DicomSeries."""
     flags = []
     for v in (
         session.query(Visit).filter(Visit.required.is_(True), Visit.visit_name == "baseline").all()
@@ -142,6 +173,7 @@ def rule_r006_baseline_not_submitted(session: Session) -> list[QCFlag]:
 
 
 def rule_r007_deid_failed(session: Session) -> list[QCFlag]:
+    """R007 (error): de-identification check found PHI tags on the series."""
     flags = []
     for s in session.query(DicomSeries).filter(DicomSeries.deid_status == "fail").all():
         flags.append(
@@ -172,6 +204,16 @@ def clear_qc_flags(session: Session):
 
 
 def run_all_rules(session: Session, clear_existing: bool = True, actor: str = "system") -> int:
+    """Run every rule in ``ALL_RULES`` and persist the results.
+
+    ``clear_existing=True`` (default) deletes all existing QC flags before
+    running. This is intentional and required for correctness: rules do not
+    check for pre-existing flags, so disabling the wipe would duplicate every
+    flag on every run. Run history is preserved separately via ``qc.run``
+    audit events.
+
+    Returns the number of flags created.
+    """
     if clear_existing:
         clear_qc_flags(session)
     all_flags: list[QCFlag] = []

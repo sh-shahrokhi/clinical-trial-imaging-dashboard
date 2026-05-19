@@ -1,3 +1,12 @@
+"""
+DICOM ingestion pipeline shared by the CLI and the ``/upload-files`` endpoint.
+
+The same ``ingest_folder`` function powers both entry points so that QC and
+audit semantics are guaranteed to match. Both write three audit events per
+run: ``ingest.started``, ``ingest.completed``, and (via the QC engine)
+``qc.run``.
+"""
+
 import argparse
 from collections import defaultdict
 from datetime import date
@@ -46,6 +55,21 @@ def ingest_folder(
     visit_name: str,
     actor: str = "system",
 ) -> dict:
+    """Ingest every ``*.dcm`` under ``folder_path`` for one (study, site, subject, visit).
+
+    Steps:
+      1. Resolve the (study, site, subject, visit) entities; raise ``ValueError`` on miss.
+      2. Log ``ingest.started`` (uncommitted, paired with ``ingest.completed`` below).
+      3. Walk the folder, extract metadata + run de-id check per file.
+      4. Group files by ``SeriesInstanceUID`` → one ``DicomSeries`` row each
+         (existing series with the same UID are skipped, making the call idempotent).
+      5. Set ``visit.actual_date`` from the first StudyDate seen if it was empty.
+      6. Run all QC rules (which clears and re-derives ``qc_flags``).
+      7. Log ``ingest.completed`` with counts.
+
+    Returns a dict with ``series_ingested``, ``instances_processed``,
+    ``qc_flags_created``, ``deid_failures``.
+    """
     path = Path(folder_path)
     if not path.exists():
         raise ValueError(f"Path does not exist: {folder_path}")

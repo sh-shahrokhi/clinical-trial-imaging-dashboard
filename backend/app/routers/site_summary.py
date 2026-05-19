@@ -10,7 +10,15 @@ from app.schemas import SiteSummaryOut
 router = APIRouter(tags=["reporting"])
 
 
-@router.get("/site-summary", response_model=list[SiteSummaryOut])
+@router.get(
+    "/site-summary",
+    response_model=list[SiteSummaryOut],
+    summary="Operational rollup per site",
+    description=(
+        "Enrolled subjects, submitted series, QC pass rate, and missing-baseline "
+        "count per site. Pass rate = 1 - flags / (series * rules), bounded [0, 100]."
+    ),
+)
 def site_summary(study: str | None = Query(None), db: Session = Depends(get_db)):
     sites = db.query(Site).all()
     summaries = []

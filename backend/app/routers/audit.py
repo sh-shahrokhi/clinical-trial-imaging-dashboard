@@ -8,7 +8,15 @@ from app.schemas import AuditEventOut
 router = APIRouter(tags=["audit"])
 
 
-@router.get("/audit-events", response_model=list[AuditEventOut])
+@router.get(
+    "/audit-events",
+    response_model=list[AuditEventOut],
+    summary="List audit events (newest first)",
+    description=(
+        "Append-only trail of state-changing actions: upload.received, "
+        "ingest.started, ingest.completed, qc.run. Filter by event_type or actor."
+    ),
+)
 def list_audit_events(
     event_type: str | None = Query(None),
     actor: str | None = Query(None),

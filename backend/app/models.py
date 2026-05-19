@@ -1,3 +1,17 @@
+"""SQLAlchemy ORM models — the relational schema is the source of truth.
+
+Tables (trial domain model):
+  sites          investigator sites enrolling subjects
+  studies        protocols (modalities allowed, visit window in days)
+  subjects       enrolled patients (uq per study)
+  visits         expected/actual visit dates per subject (e.g. baseline, wk12)
+  dicom_series   one row per ingested SeriesInstanceUID; linked to a visit
+  qc_flags       output of the QC rule engine; flag may attach at series,
+                 visit, or subject level (or multiple)
+  users          placeholder for future auth (not currently enforced)
+  audit_events   append-only trail of state-changing actions
+"""
+
 from datetime import date, datetime
 
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
